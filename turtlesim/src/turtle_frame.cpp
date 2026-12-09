@@ -32,7 +32,6 @@
 
 #include <cstdlib>
 #include <ctime>
-#include <format>  // NOLINT(build/include_order)
 #include <functional>
 #include <string>
 
@@ -40,11 +39,7 @@
 #include "rcl_interfaces/msg/integer_range.hpp"
 #include "rcl_interfaces/msg/parameter_descriptor.hpp"
 #include "rcl_interfaces/msg/parameter_event.hpp"
-#include "rclcpp/logging.hpp"
-#include "rclcpp/node.hpp"
-#include "rclcpp/parameter_value.hpp"
-#include "rclcpp/qos.hpp"
-#include "rclcpp/utilities.hpp"
+#include "rclcpp/rclcpp.hpp"
 #include "std_srvs/srv/empty.hpp"
 
 #include "turtlesim_msgs/srv/kill.hpp"
@@ -227,7 +222,7 @@ void TurtleFrame::parameterEventCallback(
 
 bool TurtleFrame::hasTurtle(const std::string & name)
 {
-  return turtles_.contains(name);
+  return turtles_.find(name) != turtles_.end();
 }
 
 std::string TurtleFrame::spawnTurtle(const std::string & name, float x, float y, float angle)
@@ -241,8 +236,10 @@ std::string TurtleFrame::spawnTurtle(
 {
   std::string real_name = name;
   if (real_name.empty()) {
-    do {
-      real_name = std::format("turtle{}", ++id_counter_);
+    do{
+      std::stringstream ss;
+      ss << "turtle" << ++id_counter_;
+      real_name = ss.str();
     } while (hasTurtle(real_name));
   } else {
     if (hasTurtle(real_name)) {
@@ -299,8 +296,10 @@ void TurtleFrame::paintEvent(QPaintEvent * event)
 
   painter.drawImage(QPoint(0, 0), path_image_);
 
-  for (auto & [name, turtle] : turtles_) {
-    turtle->paint(painter);
+  M_Turtle::iterator it = turtles_.begin();
+  M_Turtle::iterator end = turtles_.end();
+  for (; it != end; ++it) {
+    it->second->paint(painter);
   }
 }
 
@@ -312,8 +311,10 @@ void TurtleFrame::updateTurtles()
   }
 
   bool modified = false;
-  for (auto & [name, turtle] : turtles_) {
-    modified |= turtle->update(
+  M_Turtle::iterator it = turtles_.begin();
+  M_Turtle::iterator end = turtles_.end();
+  for (; it != end; ++it) {
+    modified |= it->second->update(
       0.001 * update_timer_->interval(), path_painter_, path_image_, width_in_meters_,
       height_in_meters_);
   }

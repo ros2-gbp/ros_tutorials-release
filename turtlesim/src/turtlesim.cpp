@@ -28,8 +28,7 @@
 
 #include <QApplication>
 
-#include <rclcpp/node.hpp>
-#include <rclcpp/utilities.hpp>
+#include <rclcpp/rclcpp.hpp>
 
 #include "turtlesim/turtle_frame.hpp"
 

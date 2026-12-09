@@ -36,13 +36,7 @@
 #include <string>
 
 #include "geometry_msgs/msg/twist.hpp"
-#include "rclcpp/duration.hpp"
-#include "rclcpp/logging.hpp"
-#include "rclcpp/node.hpp"
-#include "rclcpp/qos.hpp"
-#include "rclcpp_action/create_server.hpp"
-#include "rclcpp_action/server.hpp"
-#include "rclcpp_action/types.hpp"
+#include "rclcpp/rclcpp.hpp"
 
 #include "turtlesim_msgs/action/rotate_absolute.hpp"
 #include "turtlesim_msgs/msg/pose.hpp"
@@ -188,10 +182,8 @@ void Turtle::rotateAbsoluteAcceptCallback(
     rotate_absolute_goal_handle_->abort(rotate_absolute_result_);
   }
   rotate_absolute_goal_handle_ = goal_handle;
-  rotate_absolute_feedback_ =
-    std::make_shared<turtlesim_msgs::action::RotateAbsolute::Feedback>();
-  rotate_absolute_result_ =
-    std::make_shared<turtlesim_msgs::action::RotateAbsolute::Result>();
+  rotate_absolute_feedback_.reset(new turtlesim_msgs::action::RotateAbsolute::Feedback);
+  rotate_absolute_result_.reset(new turtlesim_msgs::action::RotateAbsolute::Result);
   rotate_absolute_start_orient_ = orient_;
 }
 
@@ -210,7 +202,11 @@ bool Turtle::update(
   qreal old_orient = orient_;
 
   // first process any teleportation requests, in order
-  for (const TeleportRequest & req : teleport_requests_) {
+  V_TeleportRequest::iterator it = teleport_requests_.begin();
+  V_TeleportRequest::iterator end = teleport_requests_.end();
+  for (; it != end; ++it) {
+    const TeleportRequest & req = *it;
+
     QPointF old_pos = pos_;
     if (req.relative) {
       orient_ += req.theta;

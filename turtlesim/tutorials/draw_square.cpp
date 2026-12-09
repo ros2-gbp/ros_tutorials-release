@@ -30,25 +30,15 @@
 #include <cmath>
 #include <functional>
 #include <memory>
-#include <numbers>  // NOLINT(build/include_order)
 
 #include <geometry_msgs/msg/twist.hpp>
-#include <rclcpp/client.hpp>
-#include <rclcpp/executors.hpp>
-#include <rclcpp/logging.hpp>
-#include <rclcpp/node.hpp>
-#include <rclcpp/node_options.hpp>
-#include <rclcpp/publisher.hpp>
-#include <rclcpp/qos.hpp>
-#include <rclcpp/subscription.hpp>
-#include <rclcpp/timer.hpp>
-#include <rclcpp/utilities.hpp>
+#include <rclcpp/rclcpp.hpp>
 #include <std_srvs/srv/empty.hpp>
 #include <turtlesim_msgs/msg/pose.hpp>
 
 #include "turtlesim/qos.hpp"
 
-inline constexpr float PI = std::numbers::pi_v<float>;
+#define PI 3.141592f
 
 class DrawSquare final : public rclcpp::Node
 {
@@ -72,7 +62,7 @@ public:
   }
 
 private:
-  enum class State
+  enum State
   {
     FORWARD,
     STOP_FORWARD,
@@ -116,7 +106,7 @@ private:
   {
     if (hasStopped()) {
       RCLCPP_INFO(this->get_logger(), "Reached goal");
-      state_ = State::TURN;
+      state_ = TURN;
       goal_pose_.x = current_pose_.x;
       goal_pose_.y = current_pose_.y;
       goal_pose_.theta = fmod(current_pose_.theta + PI / 2.0f, 2.0f * PI);
@@ -134,7 +124,7 @@ private:
   {
     if (hasStopped()) {
       RCLCPP_INFO(this->get_logger(), "Reached goal");
-      state_ = State::FORWARD;
+      state_ = FORWARD;
       goal_pose_.x = cos(current_pose_.theta) * 2 + current_pose_.x;
       goal_pose_.y = sin(current_pose_.theta) * 2 + current_pose_.y;
       goal_pose_.theta = current_pose_.theta;
@@ -147,7 +137,7 @@ private:
   void forward()
   {
     if (hasReachedGoal()) {
-      state_ = State::STOP_FORWARD;
+      state_ = STOP_FORWARD;
       commandTurtle(0, 0);
     } else {
       commandTurtle(1.0f, 0);
@@ -157,7 +147,7 @@ private:
   void turn()
   {
     if (hasReachedGoal()) {
-      state_ = State::STOP_TURN;
+      state_ = STOP_TURN;
       commandTurtle(0, 0);
     } else {
       commandTurtle(0, 0.4f);
@@ -176,27 +166,21 @@ private:
 
     if (!first_goal_set_) {
       first_goal_set_ = true;
-      state_ = State::FORWARD;
+      state_ = FORWARD;
       goal_pose_.x = cos(current_pose_.theta) * 2 + current_pose_.x;
       goal_pose_.y = sin(current_pose_.theta) * 2 + current_pose_.y;
       goal_pose_.theta = current_pose_.theta;
       printGoal();
     }
 
-    using enum State;
-    switch (state_) {
-      case FORWARD:
-        forward();
-        break;
-      case STOP_FORWARD:
-        stopForward();
-        break;
-      case TURN:
-        turn();
-        break;
-      case STOP_TURN:
-        stopTurn();
-        break;
+    if (state_ == FORWARD) {
+      forward();
+    } else if (state_ == STOP_FORWARD) {
+      stopForward();
+    } else if (state_ == TURN) {
+      turn();
+    } else if (state_ == STOP_TURN) {
+      stopTurn();
     }
   }
 
@@ -204,7 +188,7 @@ private:
   turtlesim_msgs::msg::Pose goal_pose_;
   bool first_goal_set_ = false;
   bool first_pose_set_ = false;
-  State state_ = State::FORWARD;
+  State state_ = FORWARD;
 
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
   rclcpp::Subscription<turtlesim_msgs::msg::Pose>::SharedPtr pose_sub_;

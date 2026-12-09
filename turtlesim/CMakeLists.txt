@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(turtlesim)
 
 if(NOT CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 20)
+  set(CMAKE_CXX_STANDARD 17)
   set(CMAKE_CXX_STANDARD_REQUIRED ON)
 endif()
 
@@ -14,16 +14,21 @@ find_package(ament_cmake REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
 
-find_package(rcl_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 find_package(turtlesim_msgs REQUIRED)
 
-qt_standard_project_setup()
-qt_wrap_cpp(turtlesim_node_MOCS include/turtlesim/turtle_frame.hpp)
+if(${QT_VERSION_MAJOR} GREATER "5")
+  qt_standard_project_setup()
+  qt_wrap_cpp(turtlesim_node_MOCS include/turtlesim/turtle_frame.hpp)
+else()
+  qt5_wrap_cpp(turtlesim_node_MOCS include/turtlesim/turtle_frame.hpp)
+endif()
 
 add_library(MocHeaders INTERFACE)
 target_include_directories(MocHeaders INTERFACE
@@ -40,11 +45,11 @@ add_executable(turtlesim_node
 
 target_link_libraries(turtlesim_node PRIVATE
   ament_index_cpp::ament_index_cpp
+  ${cpp_typesupport_target}
   geometry_msgs::geometry_msgs
   turtlesim_msgs::turtlesim_msgs
-  Qt6::Widgets
+  Qt${QT_VERSION_MAJOR}::Widgets
   MocHeaders
-  rcl_interfaces::rcl_interfaces
   rclcpp::rclcpp
   rclcpp_action::rclcpp_action
   std_srvs::std_srvs

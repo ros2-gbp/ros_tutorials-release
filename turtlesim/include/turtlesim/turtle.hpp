@@ -31,13 +31,8 @@
 
 // This prevents a MOC error with versions of boost >= 1.48
 #ifndef Q_MOC_RUN  // See: https://bugreports.qt-project.org/browse/QTBUG-22829
-# include <rclcpp/node.hpp>
-# include <rclcpp/publisher.hpp>
-# include <rclcpp/service.hpp>
-# include <rclcpp/subscription.hpp>
-# include <rclcpp/time.hpp>
-# include <rclcpp_action/server.hpp>
-# include <rclcpp_action/server_goal_handle.hpp>
+# include <rclcpp/rclcpp.hpp>
+# include <rclcpp_action/rclcpp_action.hpp>
 
 # include <geometry_msgs/msg/twist.hpp>
 # include <turtlesim_msgs/action/rotate_absolute.hpp>
@@ -54,15 +49,14 @@
 #include <QPointF>
 
 #include <memory>
-#include <numbers>  // NOLINT(build/include_order)
 #include <string>
 #include <vector>
 
+#define PI 3.14159265
+#define TWO_PI 2.0 * PI
+
 namespace turtlesim
 {
-inline constexpr double PI = std::numbers::pi;
-inline constexpr double TWO_PI = 2.0 * std::numbers::pi;
-
 class Turtle
 {
 public:
