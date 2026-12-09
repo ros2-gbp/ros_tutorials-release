@@ -1,3 +1,4 @@
+release_repo_url: git@github.com:ros2-gbp/ros_tutorials-release.git
 tracks:
   dashing:
     actions:
