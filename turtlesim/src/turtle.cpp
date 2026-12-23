@@ -36,7 +36,13 @@
 #include <string>
 
 #include "geometry_msgs/msg/twist.hpp"
-#include "rclcpp/rclcpp.hpp"
+#include "rclcpp/duration.hpp"
+#include "rclcpp/logging.hpp"
+#include "rclcpp/node.hpp"
+#include "rclcpp/qos.hpp"
+#include "rclcpp_action/create_server.hpp"
+#include "rclcpp_action/server.hpp"
+#include "rclcpp_action/types.hpp"
 
 #include "turtlesim_msgs/action/rotate_absolute.hpp"
 #include "turtlesim_msgs/msg/pose.hpp"
@@ -182,8 +188,10 @@ void Turtle::rotateAbsoluteAcceptCallback(
     rotate_absolute_goal_handle_->abort(rotate_absolute_result_);
   }
   rotate_absolute_goal_handle_ = goal_handle;
-  rotate_absolute_feedback_.reset(new turtlesim_msgs::action::RotateAbsolute::Feedback);
-  rotate_absolute_result_.reset(new turtlesim_msgs::action::RotateAbsolute::Result);
+  rotate_absolute_feedback_ =
+    std::make_shared<turtlesim_msgs::action::RotateAbsolute::Feedback>();
+  rotate_absolute_result_ =
+    std::make_shared<turtlesim_msgs::action::RotateAbsolute::Result>();
   rotate_absolute_start_orient_ = orient_;
 }
 
@@ -202,11 +210,7 @@ bool Turtle::update(
   qreal old_orient = orient_;
 
   // first process any teleportation requests, in order
-  V_TeleportRequest::iterator it = teleport_requests_.begin();
-  V_TeleportRequest::iterator end = teleport_requests_.end();
-  for (; it != end; ++it) {
-    const TeleportRequest & req = *it;
-
+  for (const TeleportRequest & req : teleport_requests_) {
     QPointF old_pos = pos_;
     if (req.relative) {
       orient_ += req.theta;
@@ -286,9 +290,10 @@ bool Turtle::update(
   if (pos_.x() < 0 || pos_.x() > canvas_width ||
     pos_.y() < 0 || pos_.y() > canvas_height)
   {
+    // pos_ has y going down, from the top of the window: print the turtle coordinates
     RCLCPP_WARN(
       nh_->get_logger(), "Oh no! I hit the wall! (Clamping from [x=%f, y=%f])",
-      pos_.x(), pos_.y());
+      pos_.x(), canvas_height - pos_.y());
   }
 
   pos_.setX(
@@ -313,6 +318,17 @@ bool Turtle::update(
   {
     auto color = std::make_unique<turtlesim_msgs::msg::Color>();
     QRgb pixel = path_image.pixel((pos_ * meter_).toPoint());
+    if (qAlpha(pixel) == 0) {
+      // No trail under the turtle: the path image is transparent there, and
+      // the turtle sees the background, which is drawn from the parameters
+      int r = 0;
+      int g = 0;
+      int b = 0;
+      nh_->get_parameter("background_r", r);
+      nh_->get_parameter("background_g", g);
+      nh_->get_parameter("background_b", b);
+      pixel = qRgb(r, g, b);
+    }
     color->r = qRed(pixel);
     color->g = qGreen(pixel);
     color->b = qBlue(pixel);

@@ -30,15 +30,25 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <numbers>  // NOLINT(build/include_order)
 
 #include <geometry_msgs/msg/twist.hpp>
-#include <rclcpp/rclcpp.hpp>
+#include <rclcpp/client.hpp>
+#include <rclcpp/executors.hpp>
+#include <rclcpp/logging.hpp>
+#include <rclcpp/node.hpp>
+#include <rclcpp/node_options.hpp>
+#include <rclcpp/publisher.hpp>
+#include <rclcpp/qos.hpp>
+#include <rclcpp/subscription.hpp>
+#include <rclcpp/timer.hpp>
+#include <rclcpp/utilities.hpp>
 #include <std_srvs/srv/empty.hpp>
 #include <turtlesim_msgs/msg/pose.hpp>
 
 #include "turtlesim/qos.hpp"
 
-#define PI 3.141592f
+inline constexpr float PI = std::numbers::pi_v<float>;
 
 class DrawSquare final : public rclcpp::Node
 {
@@ -56,13 +66,10 @@ public:
     reset_client_ = this->create_client<std_srvs::srv::Empty>("reset");
 
     timer_ = this->create_wall_timer(std::chrono::milliseconds(16), [this]() {timerCallback();});
-
-    auto empty = std::make_shared<std_srvs::srv::Empty::Request>();
-    reset_result_ = reset_client_->async_send_request(empty).future;
   }
 
 private:
-  enum State
+  enum class State
   {
     FORWARD,
     STOP_FORWARD,
@@ -106,7 +113,7 @@ private:
   {
     if (hasStopped()) {
       RCLCPP_INFO(this->get_logger(), "Reached goal");
-      state_ = TURN;
+      state_ = State::TURN;
       goal_pose_.x = current_pose_.x;
       goal_pose_.y = current_pose_.y;
       goal_pose_.theta = fmod(current_pose_.theta + PI / 2.0f, 2.0f * PI);
@@ -124,7 +131,7 @@ private:
   {
     if (hasStopped()) {
       RCLCPP_INFO(this->get_logger(), "Reached goal");
-      state_ = FORWARD;
+      state_ = State::FORWARD;
       goal_pose_.x = cos(current_pose_.theta) * 2 + current_pose_.x;
       goal_pose_.y = sin(current_pose_.theta) * 2 + current_pose_.y;
       goal_pose_.theta = current_pose_.theta;
@@ -137,7 +144,7 @@ private:
   void forward()
   {
     if (hasReachedGoal()) {
-      state_ = STOP_FORWARD;
+      state_ = State::STOP_FORWARD;
       commandTurtle(0, 0);
     } else {
       commandTurtle(1.0f, 0);
@@ -147,7 +154,7 @@ private:
   void turn()
   {
     if (hasReachedGoal()) {
-      state_ = STOP_TURN;
+      state_ = State::STOP_TURN;
       commandTurtle(0, 0);
     } else {
       commandTurtle(0, 0.4f);
@@ -156,7 +163,23 @@ private:
 
   void timerCallback()
   {
-    if (!reset_result_.valid()) {
+    // Reset the simulator once its service is available: a request sent before
+    // the service is discovered is lost. Then start from the first pose received
+    // after the reset.
+    if (!reset_sent_) {
+      if (reset_client_->service_is_ready()) {
+        auto empty = std::make_shared<std_srvs::srv::Empty::Request>();
+        reset_client_->async_send_request(
+          empty, [this](rclcpp::Client<std_srvs::srv::Empty>::SharedFuture) {
+            reset_done_ = true;
+            first_pose_set_ = false;
+          });
+        reset_sent_ = true;
+      }
+      return;
+    }
+
+    if (!reset_done_) {
       return;
     }
 
@@ -166,21 +189,27 @@ private:
 
     if (!first_goal_set_) {
       first_goal_set_ = true;
-      state_ = FORWARD;
+      state_ = State::FORWARD;
       goal_pose_.x = cos(current_pose_.theta) * 2 + current_pose_.x;
       goal_pose_.y = sin(current_pose_.theta) * 2 + current_pose_.y;
       goal_pose_.theta = current_pose_.theta;
       printGoal();
     }
 
-    if (state_ == FORWARD) {
-      forward();
-    } else if (state_ == STOP_FORWARD) {
-      stopForward();
-    } else if (state_ == TURN) {
-      turn();
-    } else if (state_ == STOP_TURN) {
-      stopTurn();
+    using enum State;
+    switch (state_) {
+      case FORWARD:
+        forward();
+        break;
+      case STOP_FORWARD:
+        stopForward();
+        break;
+      case TURN:
+        turn();
+        break;
+      case STOP_TURN:
+        stopTurn();
+        break;
     }
   }
 
@@ -188,12 +217,13 @@ private:
   turtlesim_msgs::msg::Pose goal_pose_;
   bool first_goal_set_ = false;
   bool first_pose_set_ = false;
-  State state_ = FORWARD;
+  bool reset_sent_ = false;
+  bool reset_done_ = false;
+  State state_ = State::FORWARD;
 
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
   rclcpp::Subscription<turtlesim_msgs::msg::Pose>::SharedPtr pose_sub_;
   rclcpp::Client<std_srvs::srv::Empty>::SharedPtr reset_client_;
-  rclcpp::Client<std_srvs::srv::Empty>::SharedFuture reset_result_;
   rclcpp::TimerBase::SharedPtr timer_;
 };
 

@@ -2,7 +2,7 @@ Tutorials
 =========
 
 These steps use every interface of ``turtlesim``, with the ``ros2`` command line tools.
-The `ROS 2 beginner tutorials <https://docs.ros.org/en/lyrical/Get-Started/Introducing-Turtlesim/Introducing-Turtlesim.html>`_ explain the concepts behind them.
+The `ROS 2 beginner tutorials <https://docs.ros.org/en/rolling/Get-Started/Introducing-Turtlesim/Introducing-Turtlesim.html>`_ explain the concepts behind them.
 
 Each step uses several terminals: source ROS 2 in each of them.
 
@@ -13,14 +13,14 @@ Install the package:
 
 .. code-block:: console
 
-   $ sudo apt install ros-lyrical-turtlesim
+   $ sudo apt install ros-rolling-turtlesim
 
 Or build it from source, in a workspace:
 
 .. code-block:: console
 
    $ mkdir -p ~/turtlesim_ws/src && cd ~/turtlesim_ws/src
-   $ git clone https://github.com/ros/ros_tutorials.git -b lyrical
+   $ git clone https://github.com/ros/ros_tutorials.git -b rolling
    $ cd ~/turtlesim_ws
    $ rosdep install --from-paths src --ignore-src -y
    $ colcon build --packages-up-to turtlesim
@@ -101,7 +101,7 @@ Stop it with ``Ctrl+C``, and drive the turtle in a circle by publishing velocity
 The turtle stops 1 second after the last command: stop the publisher with ``Ctrl+C`` and the turtle stops.
 With ``--once`` instead of ``--rate 1``, it moves for 1 second.
 
-``color_sensor`` gives the color of the trail under the turtle.
+``color_sensor`` gives the color under the turtle: the background, (69, 86, 255) by default, or a trail.
 On its own trail, it is the color of the pen, (179, 184, 255) by default:
 
 .. code-block:: console
@@ -312,11 +312,4 @@ Both turtles move the same way, and have the same pose:
    theta: 0.3840000033378601
    ...
 
-The `launch tutorial <https://docs.ros.org/en/lyrical/Developer-Tools/Launch/Creating-Launch-Files.html>`_ starts the same nodes from a single launch file.
-
-10. Known issues
-----------------
-
-* ``color_sensor`` gives (255, 255, 255) where there is no trail, instead of the background color.
-* ``draw_square`` computes its first goal before the reset is done: if ``turtle1`` is not in the center when it starts, the turtle can't reach the goal and gets stuck against a wall.
-* The ``Oh no! I hit the wall!`` warning prints the position with y going down, from the top of the window, instead of the coordinates of the turtle.
+The `launch tutorial <https://docs.ros.org/en/rolling/Developer-Tools/Launch/Creating-Launch-Files.html>`_ starts the same nodes from a single launch file.

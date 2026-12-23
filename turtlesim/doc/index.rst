@@ -3,12 +3,12 @@ turtlesim
 
 ``turtlesim`` is a small 2D simulator made for teaching ROS 2.
 It draws turtles in a window, and each turtle is driven through ROS 2 topics, services, actions and parameters.
-The `ROS 2 beginner tutorials <https://docs.ros.org/en/lyrical/Get-Started/Introducing-Turtlesim/Introducing-Turtlesim.html>`_ use it to introduce nodes, topics, services, parameters, actions and launch files.
-Its interfaces are defined in `turtlesim_msgs <https://docs.ros.org/en/lyrical/p/turtlesim_msgs/>`_.
+The `ROS 2 beginner tutorials <https://docs.ros.org/en/rolling/Get-Started/Introducing-Turtlesim/Introducing-Turtlesim.html>`_ use it to introduce nodes, topics, services, parameters, actions and launch files.
+Its interfaces are defined in `turtlesim_msgs <https://docs.ros.org/en/rolling/p/turtlesim_msgs/>`_.
 
 .. code-block:: console
 
-   $ sudo apt install ros-lyrical-turtlesim
+   $ sudo apt install ros-rolling-turtlesim
    $ ros2 run turtlesim turtlesim_node
 
 In a second terminal, drive the turtle with the arrow keys:
@@ -71,7 +71,7 @@ Each turtle has its own topics, services and action, under its name; the service
 **Published topics**, for each turtle, at about 62 Hz:
 
 * ``<turtle>/pose`` (``turtlesim_msgs/msg/Pose``): position, orientation and velocities of the turtle.
-* ``<turtle>/color_sensor`` (``turtlesim_msgs/msg/Color``): color of the trail under the turtle.
+* ``<turtle>/color_sensor`` (``turtlesim_msgs/msg/Color``): color under the turtle: its trail, or the background.
 
 The topics are reliable, with a history of 7 messages.
 
